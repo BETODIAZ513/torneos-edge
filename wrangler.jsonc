@@ -1,0 +1,116 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "torneos-edge-dev",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-04-01",
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true
+    }
+  },
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "torneos-edge-db-staging",
+      "database_id": "0c64adab-0502-4017-810a-9747f6f864c5",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "torneos-edge-logos-staging"
+    }
+  ],
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "ENVIRONMENT": "development",
+    "TURNSTILE_SITEKEY": "1x00000000000000000000AA",
+    "TURNSTILE_HOSTNAMES": "localhost,127.0.0.1,example.com"
+  },
+  "env": {
+    "staging": {
+      "name": "torneos-edge-staging",
+      "observability": {
+        "enabled": true,
+        "traces": {
+          "enabled": true
+        }
+      },
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "run_worker_first": ["/api/*"],
+        "not_found_handling": "single-page-application"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "torneos-edge-db-staging",
+          "database_id": "0c64adab-0502-4017-810a-9747f6f864c5",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "R2",
+          "bucket_name": "torneos-edge-logos-staging"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      "vars": {
+        "ENVIRONMENT": "staging",
+        "TURNSTILE_SITEKEY": "0x4AAAAAAGl2fP1_5nwl_bJ_",
+        "TURNSTILE_HOSTNAMES": "torneos-edge-staging.beto-diaz-27.workers.dev"
+      }
+    },
+    "production": {
+      "name": "torneos-edge",
+      "observability": {
+        "enabled": true,
+        "traces": {
+          "enabled": true
+        }
+      },
+      "assets": {
+        "directory": "./dist",
+        "binding": "ASSETS",
+        "run_worker_first": ["/api/*"],
+        "not_found_handling": "single-page-application"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "torneos-edge-db-prod",
+          "database_id": "9f68a12f-26af-4b70-a3ff-56d4947bcdc9",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "R2",
+          "bucket_name": "torneos-edge-logos-prod"
+        }
+      ],
+      "ai": {
+        "binding": "AI"
+      },
+      "vars": {
+        "ENVIRONMENT": "production",
+        "TURNSTILE_SITEKEY": "0x4AAAAAAGl2fP1_5nwl_bJ_",
+        "TURNSTILE_HOSTNAMES": "torneos-edge.beto-diaz-27.workers.dev"
+      }
+    }
+  }
+}

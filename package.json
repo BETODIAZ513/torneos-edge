@@ -1,0 +1,39 @@
+{
+  "name": "torneos-edge",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite build && wrangler dev",
+    "dev:web": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "cf-typegen": "wrangler types",
+    "migrate:local": "wrangler d1 migrations apply DB --local",
+    "seed:local": "wrangler d1 execute DB --local --file=./seeds/demo.sql",
+    "migrate:staging": "wrangler d1 migrations apply DB --env staging --remote",
+    "seed:staging": "wrangler d1 execute DB --env staging --remote --file=./seeds/demo.sql",
+    "migrate:prod": "wrangler d1 migrations apply DB --env production --remote",
+    "deploy:staging": "vite build && wrangler deploy --env staging",
+    "deploy:prod": "vite build && wrangler deploy --env production"
+  },
+  "dependencies": {
+    "hono": "^4.7.10",
+    "qrcode": "^1.5.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/qrcode": "^1.5.5",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4",
+    "wrangler": "^4.171.1"
+  }
+}
