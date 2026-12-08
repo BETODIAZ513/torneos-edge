@@ -58,3 +58,25 @@ export interface AppConfig {
   turnstileSiteKey: string;
   demoSeedEnabled: boolean;
 }
+
+export interface HealthResponse {
+  ok: boolean;
+  environment: string;
+  colo: string;
+  timestamp: number;
+}
+
+export type TeamStandingState = 'CHAMPION' | 'ACTIVE' | 'ELIMINATED' | 'WAITING';
+
+export interface TeamStanding {
+  participant: Participant;
+  played: number;
+  wins: number;
+  losses: number;
+  byes: number;
+  pointsFor: number;
+  pointsAgainst: number;
+  diff: number;
+  highestRound: number;
+  state: TeamStandingState;
+}

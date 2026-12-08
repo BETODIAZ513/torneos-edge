@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import type {
   AppConfig,
   Chronicle,
+  HealthResponse,
   Match,
   Participant,
   Tournament,
@@ -48,6 +49,27 @@ app.get('/api/config', (c) => {
   };
   c.header('Cache-Control', 'no-store');
   return c.json(config);
+});
+
+app.get('/api/health', (c) => {
+  const cf = (c.req.raw as Request & { cf?: { colo?: string } }).cf;
+  const payload: HealthResponse = {
+    ok: true,
+    environment: c.env.ENVIRONMENT || 'development',
+    colo: cf?.colo ?? 'LOCAL',
+    timestamp: Date.now(),
+  };
+  c.header('Cache-Control', 'no-store');
+  return c.json(payload);
+});
+
+app.post('/api/auth/verify', async (c) => {
+  const auth = await verifyRefereePin(c.env, c.req.raw, c.req.header('X-Referee-Pin'));
+  if (!auth.ok) {
+    if (auth.retryAfterSeconds) c.header('Retry-After', String(auth.retryAfterSeconds));
+    return c.json({ error: auth.error }, auth.status);
+  }
+  return c.json({ ok: true });
 });
 
 app.get('/api/tournaments', async (c) => {
@@ -361,6 +383,124 @@ app.post('/api/tournaments/:slug/start', async (c) => {
   await c.env.DB.batch([...insertStatements, updateTournament]);
 
   return c.json({ ok: true, matchesGenerated: matches.length });
+});
+
+app.delete('/api/tournaments/:slug/participants/:participantId', async (c) => {
+  const auth = await verifyRefereePin(c.env, c.req.raw, c.req.header('X-Referee-Pin'));
+  if (!auth.ok) {
+    if (auth.retryAfterSeconds) c.header('Retry-After', String(auth.retryAfterSeconds));
+    return c.json({ error: auth.error }, auth.status);
+  }
+
+  const slug = c.req.param('slug');
+  const participantId = c.req.param('participantId');
+  const tournament = await c.env.DB.prepare('SELECT * FROM tournaments WHERE slug = ?')
+    .bind(slug)
+    .first<Tournament>();
+
+  if (!tournament) {
+    return c.json({ error: 'Torneo no encontrado.' }, 404);
+  }
+  if (tournament.status !== 'OPEN') {
+    return c.json({ error: 'No se pueden eliminar equipos una vez iniciado el bracket.' }, 409);
+  }
+
+  const participant = await c.env.DB.prepare(
+    'SELECT * FROM participants WHERE id = ? AND tournament_id = ?',
+  )
+    .bind(participantId, tournament.id)
+    .first<Participant>();
+
+  if (!participant) {
+    return c.json({ error: 'Equipo no encontrado en este torneo.' }, 404);
+  }
+
+  await c.env.DB.prepare('DELETE FROM participants WHERE id = ? AND tournament_id = ?')
+    .bind(participant.id, tournament.id)
+    .run();
+
+  if (participant.logo_key) {
+    c.executionCtx.waitUntil(c.env.R2.delete(participant.logo_key));
+  }
+
+  return c.json({ ok: true });
+});
+
+app.post('/api/tournaments/:slug/shuffle', async (c) => {
+  const auth = await verifyRefereePin(c.env, c.req.raw, c.req.header('X-Referee-Pin'));
+  if (!auth.ok) {
+    if (auth.retryAfterSeconds) c.header('Retry-After', String(auth.retryAfterSeconds));
+    return c.json({ error: auth.error }, auth.status);
+  }
+
+  const slug = c.req.param('slug');
+  const tournament = await c.env.DB.prepare('SELECT * FROM tournaments WHERE slug = ?')
+    .bind(slug)
+    .first<Tournament>();
+
+  if (!tournament) {
+    return c.json({ error: 'Torneo no encontrado.' }, 404);
+  }
+  if (tournament.status !== 'OPEN') {
+    return c.json({ error: 'No se pueden mezclar seeds después de iniciar el torneo.' }, 409);
+  }
+
+  const { results: participants } = await c.env.DB.prepare(
+    'SELECT id FROM participants WHERE tournament_id = ? ORDER BY seed ASC',
+  )
+    .bind(tournament.id)
+    .all<{ id: string }>();
+
+  if (participants.length < 2) {
+    return c.json({ error: 'Se necesitan al menos 2 equipos para mezclar seeds.' }, 400);
+  }
+
+  // Fisher-Yates shuffle
+  const shuffled = [...participants];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+
+  const statements = shuffled.map((p, idx) =>
+    c.env.DB.prepare('UPDATE participants SET seed = ? WHERE id = ? AND tournament_id = ?').bind(
+      idx + 1,
+      p.id,
+      tournament.id,
+    ),
+  );
+
+  await c.env.DB.batch(statements);
+  return c.json({ ok: true, count: shuffled.length });
+});
+
+app.post('/api/tournaments/:slug/reset', async (c) => {
+  if (c.env.ENVIRONMENT === 'production') {
+    return c.json({ error: 'Reinicio demo deshabilitado en producción.' }, 403);
+  }
+
+  const auth = await verifyRefereePin(c.env, c.req.raw, c.req.header('X-Referee-Pin'));
+  if (!auth.ok) {
+    if (auth.retryAfterSeconds) c.header('Retry-After', String(auth.retryAfterSeconds));
+    return c.json({ error: auth.error }, auth.status);
+  }
+
+  const slug = c.req.param('slug');
+  const tournament = await c.env.DB.prepare('SELECT * FROM tournaments WHERE slug = ?')
+    .bind(slug)
+    .first<Tournament>();
+
+  if (!tournament) {
+    return c.json({ error: 'Torneo no encontrado.' }, 404);
+  }
+
+  await c.env.DB.batch([
+    c.env.DB.prepare('DELETE FROM chronicles WHERE tournament_id = ?').bind(tournament.id),
+    c.env.DB.prepare('DELETE FROM matches WHERE tournament_id = ?').bind(tournament.id),
+    c.env.DB.prepare("UPDATE tournaments SET status = 'OPEN' WHERE id = ?").bind(tournament.id),
+  ]);
+
+  return c.json({ ok: true });
 });
 
 app.post('/api/matches/:id/result', async (c) => {

@@ -1,0 +1,77 @@
+import { Crown } from 'lucide-react';
+import type { Participant } from '../../shared/types';
+
+const AVATAR_GRADIENTS = [
+  'from-orange-500/30 to-amber-500/20 text-orange-300 border-orange-500/30',
+  'from-sky-500/30 to-indigo-500/20 text-sky-300 border-sky-500/30',
+  'from-emerald-500/30 to-teal-500/20 text-emerald-300 border-emerald-500/30',
+  'from-violet-500/30 to-fuchsia-500/20 text-violet-300 border-violet-500/30',
+  'from-rose-500/30 to-orange-500/20 text-rose-300 border-rose-500/30',
+];
+
+function pickGradient(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash * 31 + name.charCodeAt(i)) | 0;
+  }
+  return AVATAR_GRADIENTS[Math.abs(hash) % AVATAR_GRADIENTS.length];
+}
+
+interface TeamAvatarProps {
+  participant?: Pick<Participant, 'name' | 'logo_key'> | null;
+  size?: 'sm' | 'md' | 'lg';
+  isChampion?: boolean;
+}
+
+export default function TeamAvatar({
+  participant,
+  size = 'sm',
+  isChampion = false,
+}: TeamAvatarProps) {
+  const sizeClass =
+    size === 'lg'
+      ? 'h-12 w-12 text-base rounded-2xl'
+      : size === 'md'
+        ? 'h-9 w-9 text-xs rounded-xl'
+        : 'h-7 w-7 text-[11px] rounded-lg';
+
+  if (!participant) {
+    return (
+      <div
+        className={`flex shrink-0 items-center justify-center border border-slate-800 bg-slate-900/90 font-mono text-slate-600 ${sizeClass}`}
+      >
+        ?
+      </div>
+    );
+  }
+
+  const initials = participant.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('');
+
+  return (
+    <div className="relative shrink-0">
+      {participant.logo_key ? (
+        <img
+          src={`/api/logos/${participant.logo_key}`}
+          alt={participant.name}
+          className={`border border-slate-700/80 bg-slate-900 object-cover shadow-inner ${sizeClass}`}
+        />
+      ) : (
+        <div
+          className={`flex items-center justify-center border bg-gradient-to-br font-display font-bold tracking-tight ${pickGradient(participant.name)} ${sizeClass}`}
+        >
+          {initials || 'EQ'}
+        </div>
+      )}
+      {isChampion && (
+        <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-amber-400 text-slate-950 shadow">
+          <Crown className="h-2.5 w-2.5" />
+        </span>
+      )}
+    </div>
+  );
+}
