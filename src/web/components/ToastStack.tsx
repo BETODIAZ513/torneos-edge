@@ -22,16 +22,16 @@ export default function ToastStack({ toasts, onDismiss }: ToastStackProps) {
             t.type === 'success' ? CheckCircle2 : t.type === 'error' ? AlertCircle : Info;
           const borderClass =
             t.type === 'success'
-              ? 'border-emerald-500/40 bg-emerald-950/90 text-emerald-100'
+              ? 'border-emerald-300 bg-emerald-50/95 text-emerald-950 dark:border-emerald-500/40 dark:bg-emerald-950/90 dark:text-emerald-100'
               : t.type === 'error'
-                ? 'border-rose-500/40 bg-rose-950/90 text-rose-100'
-                : 'border-sky-500/40 bg-slate-900/95 text-slate-100';
+                ? 'border-rose-300 bg-rose-50/95 text-rose-950 dark:border-rose-500/40 dark:bg-rose-950/90 dark:text-rose-100'
+                : 'border-sky-300 bg-white/95 text-slate-900 dark:border-sky-500/40 dark:bg-slate-900/95 dark:text-slate-100';
           const iconClass =
             t.type === 'success'
-              ? 'text-emerald-400'
+              ? 'text-emerald-600 dark:text-emerald-400'
               : t.type === 'error'
-                ? 'text-rose-400'
-                : 'text-sky-400';
+                ? 'text-rose-600 dark:text-rose-400'
+                : 'text-sky-600 dark:text-sky-400';
 
           return (
             <motion.div
@@ -55,7 +55,7 @@ export default function ToastStack({ toasts, onDismiss }: ToastStackProps) {
                   type="button"
                   aria-label="Cerrar notificación"
                   onClick={() => onDismiss(t.id)}
-                  className="rounded-lg p-1 opacity-60 transition hover:bg-white/10 hover:opacity-100"
+                  className="rounded-lg p-1 opacity-60 transition hover:bg-slate-900/10 hover:opacity-100 dark:hover:bg-white/10"
                 >
                   <X className="h-4 w-4" />
                 </button>

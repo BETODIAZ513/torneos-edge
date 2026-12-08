@@ -35,7 +35,8 @@
   "vars": {
     "ENVIRONMENT": "development",
     "TURNSTILE_SITEKEY": "1x00000000000000000000AA",
-    "TURNSTILE_HOSTNAMES": "localhost,127.0.0.1,example.com"
+    "TURNSTILE_HOSTNAMES": "localhost,127.0.0.1,example.com",
+    "GOOGLE_CLIENT_ID": "918027083284-io9sqemah3fomgj73th1g7bm8jokqd5j.apps.googleusercontent.com"
   },
   "env": {
     "staging": {
@@ -72,7 +73,8 @@
       "vars": {
         "ENVIRONMENT": "staging",
         "TURNSTILE_SITEKEY": "0x4AAAAAAGl2fP1_5nwl_bJ_",
-        "TURNSTILE_HOSTNAMES": "torneos-edge-staging.beto-diaz-27.workers.dev"
+        "TURNSTILE_HOSTNAMES": "torneos-edge-staging.beto-diaz-27.workers.dev",
+        "GOOGLE_CLIENT_ID": "918027083284-io9sqemah3fomgj73th1g7bm8jokqd5j.apps.googleusercontent.com"
       }
     },
     "production": {
@@ -109,7 +111,8 @@
       "vars": {
         "ENVIRONMENT": "production",
         "TURNSTILE_SITEKEY": "0x4AAAAAAGl2fP1_5nwl_bJ_",
-        "TURNSTILE_HOSTNAMES": "torneos-edge.beto-diaz-27.workers.dev"
+        "TURNSTILE_HOSTNAMES": "torneos-edge.beto-diaz-27.workers.dev",
+        "GOOGLE_CLIENT_ID": "918027083284-io9sqemah3fomgj73th1g7bm8jokqd5j.apps.googleusercontent.com"
       }
     }
   }

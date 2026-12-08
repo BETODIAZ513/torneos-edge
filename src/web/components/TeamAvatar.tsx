@@ -2,11 +2,11 @@ import { Crown } from 'lucide-react';
 import type { Participant } from '../../shared/types';
 
 const AVATAR_GRADIENTS = [
-  'from-orange-500/30 to-amber-500/20 text-orange-300 border-orange-500/30',
-  'from-sky-500/30 to-indigo-500/20 text-sky-300 border-sky-500/30',
-  'from-emerald-500/30 to-teal-500/20 text-emerald-300 border-emerald-500/30',
-  'from-violet-500/30 to-fuchsia-500/20 text-violet-300 border-violet-500/30',
-  'from-rose-500/30 to-orange-500/20 text-rose-300 border-rose-500/30',
+  'from-orange-500/20 to-amber-500/15 text-orange-700 border-orange-300 dark:from-orange-500/30 dark:to-amber-500/20 dark:text-orange-300 dark:border-orange-500/30',
+  'from-sky-500/20 to-indigo-500/15 text-sky-700 border-sky-300 dark:from-sky-500/30 dark:to-indigo-500/20 dark:text-sky-300 dark:border-sky-500/30',
+  'from-emerald-500/20 to-teal-500/15 text-emerald-700 border-emerald-300 dark:from-emerald-500/30 dark:to-teal-500/20 dark:text-emerald-300 dark:border-emerald-500/30',
+  'from-violet-500/20 to-fuchsia-500/15 text-violet-700 border-violet-300 dark:from-violet-500/30 dark:to-fuchsia-500/20 dark:text-violet-300 dark:border-violet-500/30',
+  'from-rose-500/20 to-orange-500/15 text-rose-700 border-rose-300 dark:from-rose-500/30 dark:to-orange-500/20 dark:text-rose-300 dark:border-rose-500/30',
 ];
 
 function pickGradient(name: string): string {
@@ -38,7 +38,7 @@ export default function TeamAvatar({
   if (!participant) {
     return (
       <div
-        className={`flex shrink-0 items-center justify-center border border-slate-800 bg-slate-900/90 font-mono text-slate-600 ${sizeClass}`}
+        className={`flex shrink-0 items-center justify-center border border-slate-200 bg-slate-100 font-mono text-slate-400 dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-600 ${sizeClass}`}
       >
         ?
       </div>
@@ -58,7 +58,7 @@ export default function TeamAvatar({
         <img
           src={`/api/logos/${participant.logo_key}`}
           alt={participant.name}
-          className={`border border-slate-700/80 bg-slate-900 object-cover shadow-inner ${sizeClass}`}
+          className={`border border-slate-200 bg-white object-cover shadow-inner dark:border-slate-700/80 dark:bg-slate-900 ${sizeClass}`}
         />
       ) : (
         <div

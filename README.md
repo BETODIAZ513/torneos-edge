@@ -1,9 +1,9 @@
 # Torneos Edge 🏆⚡
 
-Plataforma de gestión y transmisión en vivo de torneos deportivos y esports construida íntegramente sobre el edge de **Cloudflare** (Workers + Static Assets, D1, R2, Turnstile y Workers AI), con interfaz animada en **React 19 + Vite + Tailwind CSS + Framer Motion**.
+Plataforma de gestión y transmisión en vivo de torneos deportivos y esports construida íntegramente sobre el edge de **Cloudflare** (**Workers + Static Assets**, **D1**, **R2**, **Turnstile** y **Workers AI**), con interfaz animada en **React 19 + Vite + Tailwind CSS v4 + Framer Motion** (Modo Día y Modo Noche).
 
-- **Producción (limpio, sin datos demo):** https://torneos-edge.beto-diaz-27.workers.dev
-- **Staging / Pruebas (torneo demo `copa-unsch-2026`):** https://torneos-edge-staging.beto-diaz-27.workers.dev
+- **Staging / Pruebas:** https://torneos-edge-staging.beto-diaz-27.workers.dev
+- **Producción:** https://torneos-edge.beto-diaz-27.workers.dev
 - **Repositorio:** https://github.com/BETODIAZ513/torneos-edge
 
 ---
@@ -12,26 +12,26 @@ Plataforma de gestión y transmisión en vivo de torneos deportivos y esports co
 
 ```mermaid
 flowchart LR
-  User["Espectador / Jugador / Árbitro"] -->|HTTPS + Proxy Inverso| Edge["Cloudflare Worker (Hono + Static Assets)"]
+  User["Espectador / Organizador / Árbitro"] -->|HTTPS + Proxy Inverso| Edge["Cloudflare Worker (Hono + Static Assets)"]
   Edge -->|Archivos React/Vite| Assets["ASSETS (dist/)"]
+  Edge -->|OAuth 2.0 PKCE S256| Google["Google Identity Platform"]
   Edge -->|Control de Bots| Turnstile["Cloudflare Turnstile (siteverify)"]
-  Edge -->|Moderación y Crónicas| AI["Workers AI (@cf/meta/llama-3.1-8b-instruct)"]
-  Edge -->|Transacciones Atómicas + Rate Limit| D1["Cloudflare D1 (SQLite)"]
-  Edge -->|Logos Versionados Inmutables| R2["Cloudflare R2"]
+  Edge -->|Moderación, Crónicas y OCR/Visión| AI["Workers AI (Llama 3.1 8B / Mistral Small 3.1 / Moondream)"]
+  Edge -->|Transacciones Atómicas + Sesiones + Rate Limit| D1["Cloudflare D1 (SQLite)"]
+  Edge -->|Logos y Evidencias Inmutables| R2["Cloudflare R2"]
 ```
 
 ---
 
-## Cobertura Técnica y Garantías Implementadas
+## Funcionalidades y Cobertura Técnica
 
 | Área | Implementación en `torneos-edge` |
 |---|---|
-| **Arquitectura Web y Caché** | Respuestas dinámicas (`/api/*`) con `Cache-Control: no-store`. Logos en R2 servidos con clave UUID versionada y `Cache-Control: public, max-age=31536000, immutable` + `ETag`. |
-| **Dominios, Seguridad y Bots** | HTTPS y proxy inverso en Cloudflare, validación server-side de **Turnstile** (`action: register_team` + allowlist de hostname), y PIN de árbitro verificado en tiempo constante con límite de 5 intentos cada 10 min en D1 (`429 Too Many Requests` + `Retry-After`). |
-| **Despliegue de React + GitHub** | Frontend React + Vite + Tailwind CSS servido desde Workers Static Assets (`run_worker_first: ["/api/*"]`) con CI/CD en `.github/workflows/deploy.yml`. |
-| **Workers + D1 + R2** | API REST en **Hono** (`src/worker/index.ts`), motor puro de eliminación directa con *byes* (`src/worker/bracket.ts`), almacenamiento relacional en **D1** y logos en **R2**. |
-| **Gestión de Ambientes** | 3 ambientes separados: desarrollo local (`wrangler dev --local`), pruebas (`--env staging`) y producción (`--env production`). Migraciones SQL solo de esquema en `migrations/0001_init.sql` y datos demo aislados en `seeds/demo.sql` (bloqueados con `403` en producción). |
-| **Transacciones e Idempotencia** | Registro de marcadores y avance del ganador en una sola transacción `env.DB.batch([...])` condicionada a `status = 'PENDING'`. Reenviar el mismo marcador devuelve `200 OK (idempotent: true)` sin modificar la llave; uno distinto devuelve `409 Conflict`. |
+| **Formatos Multi-Deporte** | Eliminación Directa (`SINGLE_ELIM`), Doble Eliminación (`DOUBLE_ELIM` Upper/Lower/Gran Final), Liga (`ROUND_ROBIN`), Grupos → Eliminación Directa (`GROUPS_SINGLE_ELIM`) y Grupos → Upper & Lower (`GROUPS_DOUBLE_ELIM`), con presets para Dota 2, Valorant, Fútbol 7, EA FC 25, Smash Bros y Básquet 3×3. |
+| **Auth y Google OAuth 2.0** | Registro/inicio con correo (PBKDF2 SHA-256, 100 000 iteraciones) y **Google OAuth 2.0 (Authorization Code + PKCE S256 + `state` CSRF + `email_verified`)**, aislamiento estricto de torneos por cuenta en `GET /api/tournaments/mine`, asignación de árbitros, enlaces de un solo uso con QR y PIN exclusivo por torneo. |
+| **Importador IA (Excel / Foto)** | Transcripción automática de listas desde `.xlsx`/`.xls`/`.csv`, texto de chat o fotos (incluyendo listas escritas a mano) usando SheetJS + Workers AI Vision. |
+| **Modo Día / Modo Noche** | Tema claro y oscuro persistente en `localStorage` sin parpadeo inicial y sincronizado con el widget de Turnstile. |
+| **Workers + D1 + R2 + Turnstile** | API REST en **Hono** (`Cache-Control: no-store`), actualizaciones de marcadores idempotentes y atómicas con `env.DB.batch([...])`, escudos/evidencias inmutables en **R2** y verificación server-side `siteverify` en **Turnstile**. |
 
 ---
 
@@ -39,51 +39,46 @@ flowchart LR
 
 ```text
 torneos-edge/
-├── .github/workflows/deploy.yml   # CI (Vitest + tsc + Vite build) y CD opcional
-├── migrations/0001_init.sql       # Esquema relacional D1 (sin datos demo)
-├── seeds/demo.sql                 # Datos demo idempotentes (solo local y staging)
+├── .github/workflows/deploy.yml       # CI (Vitest + tsc + Vite build) y CD opcional
+├── migrations/
+│   ├── 0001_init.sql                  # Tablas base (tournaments, participants, matches, chronicles, auth_attempts)
+│   ├── 0002_formats_and_referee.sql   # Formatos multi-etapa, Upper/Lower, walkovers y evidencias
+│   ├── 0003_auth_invites.sql          # Usuarios, sesiones, árbitros e invitaciones de un solo uso
+│   └── 0004_google_oauth.sql          # Identidad Google (google_sub único y avatar_url)
+├── seeds/demo.sql                     # Datos de prueba aislados (solo local y staging)
 ├── src/
-│   ├── shared/
-│   │   ├── types.ts               # Tipos compartidos Worker <-> React
-│   │   └── standings.ts           # Cálculo puro de tabla de posiciones
-│   ├── worker/
-│   │   ├── index.ts               # API REST Hono + ASSETS fallback
-│   │   ├── bracket.ts             # Motor de llaves, seeding, BYEs e idempotencia
-│   │   ├── auth.ts                # PIN en tiempo constante + rate limit D1
-│   │   ├── turnstile.ts           # Validación server-side Turnstile
-│   │   └── ai.ts                  # Moderación de nombres y crónicas con Llama 3.1
-│   └── web/                       # Frontend React + Framer Motion + Tailwind v4
-├── tests/                         # Pruebas unitarias Vitest (bracket + standings)
-└── wrangler.jsonc                 # Bindings explícitos para dev, staging y production
+│   ├── shared/                        # Tipos, presets deportivos y cálculo puro de tabla
+│   ├── worker/                        # Hono API, motor DAG de llaves, PKCE/auth, Turnstile y Workers AI
+│   └── web/                           # React 19 + Framer Motion + Tailwind v4
+├── tests/                             # Pruebas unitarias Vitest (bracket, standings, auth & PKCE)
+├── .dev.vars.example                  # Plantilla segura de variables secretas locales
+├── SECURITY.md                        # Política y controles de seguridad
+└── wrangler.jsonc                     # Bindings explícitos para dev, staging y production
 ```
 
 ---
 
-## Comandos Principales
+## Configuración Local y Despliegue
 
 ```bash
-# Instalar dependencias
+# 1. Instalar dependencias
 npm install
 
-# Pruebas unitarias, typecheck y build
+# 2. Copiar plantilla de secretos locales (no subir .dev.vars a Git)
+cp .dev.vars.example .dev.vars
+
+# 3. Migraciones locales y pruebas
+npm run migrate:local
 npm test
 npm run typecheck
 npm run build
 
-# Base de datos local + datos demo
-npm run migrate:local
-npm run seed:local
-
-# Desarrollo local (Worker + React Assets + D1/R2 locales)
+# 4. Desarrollo local (Worker + Assets + D1/R2 locales)
 npm run dev
 
-# Despliegue manual a Staging o Producción
+# 5. Despliegue a Staging o Producción
 npm run migrate:staging
-npm run seed:staging
 npm run deploy:staging
-
-npm run migrate:prod
-npm run deploy:prod
 ```
 
-> **Nota de seguridad:** Los secretos `REFEREE_PIN` y `TURNSTILE_SECRET` se cargan mediante `wrangler secret put` (o en `.dev.vars` local, ignorado por Git) y nunca se almacenan en el repositorio.
+> **Nota de seguridad:** Los secretos `REFEREE_PIN`, `TURNSTILE_SECRET` y `GOOGLE_CLIENT_SECRET` se configuran exclusivamente mediante `npx wrangler secret put <NOMBRE> --env <entorno>` (o en `.dev.vars` en local, ignorado por `.gitignore`) y **nunca** deben subirse al repositorio. Consulta [SECURITY.md](./SECURITY.md) para más detalles.

@@ -4,6 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Torneos Edge | Torneos y Llaves en Vivo</title>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('torneos_edge_theme');
+          var isLight = saved === 'light';
+          var root = document.documentElement;
+          root.classList.toggle('dark', !isLight);
+          root.classList.toggle('light', isLight);
+          root.style.colorScheme = isLight ? 'light' : 'dark';
+        } catch (e) {}
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -16,7 +28,7 @@
       defer
     ></script>
   </head>
-  <body class="bg-[#060913] text-slate-100 antialiased selection:bg-orange-500/30 selection:text-orange-200">
+  <body class="bg-slate-50 text-slate-900 antialiased selection:bg-orange-500/25 selection:text-orange-900 dark:bg-[#060913] dark:text-slate-100 dark:selection:bg-orange-500/30 dark:selection:text-orange-200">
     <div id="root"></div>
     <script type="module" src="/src/web/main.tsx"></script>
   </body>
