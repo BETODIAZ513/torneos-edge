@@ -24,7 +24,6 @@ interface BracketViewProps {
   detail: TournamentDetailResponse | null;
   refereePin: string;
   pinVerified: boolean;
-  latencyMs: number | null;
   onRefresh: () => Promise<void>;
   onGoRegister: () => void;
   onGoReferee: () => void;
@@ -41,7 +40,6 @@ export default function BracketView({
   detail,
   refereePin,
   pinVerified,
-  latencyMs,
   onRefresh,
   onGoRegister,
   onGoReferee,
@@ -188,10 +186,10 @@ export default function BracketView({
       }
       onNotify({
         type: 'success',
-        title: body.idempotent ? 'Marcador ya registrado (Idempotente)' : '¡Marcador actualizado!',
+        title: body.idempotent ? 'Marcador ya registrado' : '¡Marcador actualizado!',
         description: body.idempotent
-          ? 'Se reenvió el mismo resultado sin duplicar el avance.'
-          : 'El ganador avanzó atómicamente en D1.',
+          ? 'El resultado ya estaba guardado en este partido.'
+          : 'El ganador avanzó a la siguiente ronda.',
       });
       setSelectedMatchId(null);
       await onRefresh();
@@ -214,8 +212,7 @@ export default function BracketView({
         </div>
         <h2 className="mt-4 text-2xl font-bold text-white">Aún no hay torneos creados</h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-400">
-          Esta instancia está lista y limpia en Cloudflare D1. Entra al Panel Árbitro para lanzar
-          el primer torneo en segundos.
+          Todavía no hay torneos activos. Entra al Panel Árbitro para crear el primer torneo.
         </p>
         <button
           type="button"
@@ -271,9 +268,8 @@ export default function BracketView({
               {tournament.name}
             </h2>
             <p className="mt-1 text-xs text-slate-400">
-              Slug: <span className="font-mono text-slate-300">{tournament.slug}</span>
-              {lastSync ? ` · Última actualización ${lastSync}` : ''}
-              {latencyMs !== null ? ` · Edge RTT ${latencyMs} ms` : ''}
+              Disciplina: {tournament.game}
+              {lastSync ? ` · Actualizado ${lastSync}` : ''}
             </p>
           </div>
 
@@ -365,13 +361,13 @@ export default function BracketView({
               )}
             </div>
             <p className="mt-2 text-[11px] text-slate-500">
-              Eliminación directa con avance atómico
+              Eliminación directa
             </p>
           </div>
 
           <div className="rounded-2xl border border-slate-800/90 bg-slate-950/60 p-4">
             <div className="flex items-center justify-between text-xs text-slate-400">
-              <span>Crónicas Workers AI</span>
+              <span>Crónicas de la jornada</span>
               <Sparkles className="h-4 w-4 text-amber-400" />
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -380,7 +376,7 @@ export default function BracketView({
               </span>
               <span className="text-xs text-slate-400">publicadas</span>
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">Llama 3.1 8B · Generación asíncrona</p>
+            <p className="mt-2 text-[11px] text-slate-500">Resúmenes automáticos por ronda</p>
           </div>
         </div>
       </motion.section>
@@ -456,7 +452,7 @@ export default function BracketView({
                         <div className="mt-0.5 flex items-center gap-2 text-[11px] text-slate-400">
                           <span className="font-mono text-orange-300">Seed #{p.seed}</span>
                           <span>·</span>
-                          <span className="text-emerald-400">Aprobado IA</span>
+                          <span className="text-emerald-400">Inscrito</span>
                         </div>
                       </div>
                     </motion.div>
@@ -622,7 +618,7 @@ export default function BracketView({
               </div>
               <h3 className="mt-2 text-base font-bold text-white">Escanea para unirte</h3>
               <p className="mt-1 text-xs text-slate-400">
-                Abre directo el formulario con Turnstile y subida de logo R2
+                Escanea desde tu celular para registrar tu equipo
               </p>
               <div className="mx-auto mt-4 inline-block rounded-2xl bg-white p-2.5 shadow-xl">
                 <img src={qrUrl} alt="QR de inscripción" className="h-40 w-40 rounded-lg" />
@@ -651,15 +647,14 @@ export default function BracketView({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-amber-400" />
-                <h3 className="text-base font-bold text-white">Crónicas IA por Ronda</h3>
+                <h3 className="text-base font-bold text-white">Crónicas por Ronda</h3>
               </div>
-              <span className="font-mono text-[11px] text-slate-500">Llama 3.1</span>
             </div>
 
             {chronicles.length === 0 ? (
               <div className="mt-3 rounded-2xl border border-dashed border-slate-800 p-4 text-xs leading-relaxed text-slate-400">
-                Cuando termine el último partido de una ronda, Workers AI redactará aquí la crónica
-                deportiva en segundo plano (<code className="text-orange-300">waitUntil</code>).
+                Al completarse todos los partidos de una ronda, se publicará aquí el resumen
+                automático de la jornada.
               </div>
             ) : (
               <div className="mt-4 space-y-3">
@@ -808,7 +803,7 @@ export default function BracketView({
                       onClick={handleModalSaveScore}
                       className="mt-3 w-full rounded-xl bg-orange-500 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-orange-400 disabled:opacity-50"
                     >
-                      {savingScore ? 'Guardando en D1...' : 'Confirmar Resultado'}
+                      {savingScore ? 'Guardando...' : 'Confirmar Resultado'}
                     </button>
                   </div>
                 )}

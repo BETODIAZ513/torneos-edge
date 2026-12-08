@@ -6,7 +6,6 @@ import {
   Lock,
   Minus,
   Plus,
-  RefreshCw,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
@@ -49,7 +48,6 @@ export default function RefereePanel({
   const [newGame, setNewGame] = useState('');
   const [scores, setScores] = useState<Record<string, { s1: number; s2: number }>>({});
   const [busy, setBusy] = useState(false);
-  const [idempotentMatches, setIdempotentMatches] = useState<Record<string, boolean>>({});
   const [message, setMessage] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   const participantMap = useMemo(() => {
@@ -110,7 +108,7 @@ export default function RefereePanel({
     if (res?.tournament?.slug) {
       setNewName('');
       setNewGame('');
-      setMessage({ type: 'ok', text: 'Torneo creado correctamente en Cloudflare D1.' });
+      setMessage({ type: 'ok', text: 'Torneo creado correctamente.' });
       onNotify({ type: 'success', title: 'Torneo creado', description: res.tournament.slug });
       await onTournamentCreated(res.tournament.slug);
     }
@@ -122,7 +120,7 @@ export default function RefereePanel({
       `/api/tournaments/${encodeURIComponent(detail.tournament.slug)}/seed`,
     );
     if (res) {
-      setMessage({ type: 'ok', text: 'Se cargaron los 6 equipos demo en D1.' });
+      setMessage({ type: 'ok', text: 'Se cargaron los 6 equipos de ejemplo.' });
       onNotify({ type: 'success', title: 'Equipos demo cargados' });
       await onRefresh();
     }
@@ -134,7 +132,7 @@ export default function RefereePanel({
       `/api/tournaments/${encodeURIComponent(detail.tournament.slug)}/shuffle`,
     );
     if (res) {
-      setMessage({ type: 'ok', text: 'Seeds mezclados aleatoriamente en una transacción D1.' });
+      setMessage({ type: 'ok', text: 'Orden de cruces mezclado aleatoriamente.' });
       onNotify({ type: 'info', title: 'Seeds reordenados aleatoriamente' });
       await onRefresh();
     }
@@ -158,7 +156,7 @@ export default function RefereePanel({
       `/api/tournaments/${encodeURIComponent(detail.tournament.slug)}/start`,
     );
     if (res) {
-      setMessage({ type: 'ok', text: 'Bracket generado atómicamente en Cloudflare D1.' });
+      setMessage({ type: 'ok', text: 'Llaves generadas correctamente.' });
       onNotify({ type: 'success', title: '¡Torneo iniciado!', description: 'Llaves generadas.' });
       await onRefresh();
     }
@@ -170,8 +168,7 @@ export default function RefereePanel({
       `/api/tournaments/${encodeURIComponent(detail.tournament.slug)}/reset`,
     );
     if (res) {
-      setIdempotentMatches({});
-      setMessage({ type: 'ok', text: 'Torneo reiniciado a estado OPEN (solo disponible fuera de producción).' });
+      setMessage({ type: 'ok', text: 'Torneo reiniciado a estado OPEN.' });
       onNotify({ type: 'info', title: 'Torneo demo reiniciado' });
       await onRefresh();
     }
@@ -183,24 +180,13 @@ export default function RefereePanel({
       score2: s2,
     });
     if (res) {
-      if (res.idempotent) {
-        setIdempotentMatches((prev) => ({ ...prev, [matchId]: true }));
-        setMessage({
-          type: 'ok',
-          text: 'Reenvío idempotente verificado (200 OK): la llave siguiente no se modificó dos veces.',
-        });
-        onNotify({
-          type: 'info',
-          title: 'Idempotencia confirmada (200 OK)',
-          description: 'Mismo marcador reenviado sin duplicar el avance.',
-        });
-      } else {
-        setMessage({
-          type: 'ok',
-          text: 'Marcador guardado y ganador avanzado en una única transacción D1.',
-        });
-        onNotify({ type: 'success', title: 'Marcador guardado en D1' });
-      }
+      setMessage({
+        type: 'ok',
+        text: res.idempotent
+          ? 'El resultado ya estaba registrado.'
+          : 'Marcador guardado y ganador avanzado a la siguiente ronda.',
+      });
+      onNotify({ type: 'success', title: 'Marcador actualizado' });
       await onRefresh();
     }
   };
@@ -238,9 +224,9 @@ export default function RefereePanel({
                 </div>
               )}
               <div>
-                <h2 className="text-base font-bold text-white">Credencial de Árbitro</h2>
+                <h2 className="text-base font-bold text-white">Acceso de Árbitro</h2>
                 <p className="text-xs text-slate-400">
-                  Límite de 5 intentos cada 10 min en D1 (<code className="text-slate-300">429</code>)
+                  Ingresa tu PIN para administrar torneos y marcadores
                 </p>
               </div>
             </div>
@@ -325,7 +311,7 @@ export default function RefereePanel({
             disabled={busy}
             className="rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-bold text-slate-950 transition hover:brightness-110 disabled:opacity-50"
           >
-            Crear Torneo en D1
+            Crear Torneo
           </button>
         </form>
       </div>
@@ -559,7 +545,7 @@ export default function RefereePanel({
                         >
                           {val.s1 === val.s2
                             ? 'Define un ganador (sin empates)'
-                            : 'Guardar Marcador y Avanzar Atómicamente'}
+                            : 'Guardar Marcador'}
                         </button>
                       </div>
                     );
@@ -569,11 +555,11 @@ export default function RefereePanel({
             </div>
           )}
 
-          {/* Finished Matches + Idempotency Demo Button */}
+          {/* Finished Matches */}
           {finishedMatches.length > 0 && (
             <div className="space-y-3 border-t border-slate-800 pt-4">
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                Partidos finalizados ({finishedMatches.length}) · Prueba de Idempotencia
+                Partidos finalizados ({finishedMatches.length})
               </h4>
               <div className="grid gap-2.5 md:grid-cols-2">
                 {finishedMatches.map((m) => {
@@ -594,21 +580,10 @@ export default function RefereePanel({
                         <span className="font-semibold text-white">
                           {p1} {s1} - {s2} {p2}
                         </span>
-                        {idempotentMatches[m.id] && (
-                          <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                            Idempotente 200 OK
-                          </span>
-                        )}
                       </div>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => handleResult(m.id, s1, s2)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300"
-                      >
-                        <RefreshCw className="h-3 w-3" />
-                        Reenviar ({s1}-{s2})
-                      </button>
+                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                        FINALIZADO
+                      </span>
                     </div>
                   );
                 })}

@@ -1,31 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Activity, Globe, ShieldCheck, Swords, Trophy, UserPlus, Zap } from 'lucide-react';
-import type {
-  AppConfig,
-  HealthResponse,
-  Tournament,
-  TournamentDetailResponse,
-} from '../shared/types';
+import { ShieldCheck, Swords, Trophy, UserPlus } from 'lucide-react';
+import type { AppConfig, Tournament, TournamentDetailResponse } from '../shared/types';
 import BracketView from './components/BracketView';
 import LeaderboardView from './components/LeaderboardView';
 import RefereePanel from './components/RefereePanel';
 import RegisterForm from './components/RegisterForm';
-import TelemetryPanel from './components/TelemetryPanel';
 import ToastStack, { type ToastItem } from './components/ToastStack';
 
-type Tab = 'bracket' | 'standings' | 'register' | 'referee' | 'telemetry';
+type Tab = 'bracket' | 'standings' | 'register' | 'referee';
 
 export default function App() {
   const [config, setConfig] = useState<AppConfig | null>(null);
-  const [health, setHealth] = useState<HealthResponse | null>(null);
   const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [selectedSlug, setSelectedSlug] = useState<string>('');
   const [detail, setDetail] = useState<TournamentDetailResponse | null>(null);
   const [tab, setTab] = useState<Tab>('bracket');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [latencyMs, setLatencyMs] = useState<number | null>(null);
 
   const [pin, setPin] = useState(() => sessionStorage.getItem('referee_pin') ?? '');
   const [pinVerified, setPinVerified] = useState(false);
@@ -73,11 +65,9 @@ export default function App() {
       setDetail(null);
       return;
     }
-    const t0 = performance.now();
     const res = await fetch(`/api/tournaments/${encodeURIComponent(slug)}`, {
       cache: 'no-store',
     });
-    setLatencyMs(Math.round(performance.now() - t0));
     if (!res.ok) {
       throw new Error('No se pudo cargar el detalle del torneo.');
     }
@@ -92,20 +82,17 @@ export default function App() {
       initialTab === 'register' ||
       initialTab === 'referee' ||
       initialTab === 'bracket' ||
-      initialTab === 'standings' ||
-      initialTab === 'telemetry'
+      initialTab === 'standings'
     ) {
       setTab(initialTab);
     }
 
     Promise.all([
       fetch('/api/config', { cache: 'no-store' }).then((r) => r.json() as Promise<AppConfig>),
-      fetch('/api/health', { cache: 'no-store' }).then((r) => r.json() as Promise<HealthResponse>),
       loadTournaments(),
     ])
-      .then(([cfg, hlth]) => {
+      .then(([cfg]) => {
         setConfig(cfg);
-        setHealth(hlth);
       })
       .catch((err) => {
         setError(err instanceof Error ? err.message : 'Error inicializando la aplicación.');
@@ -120,19 +107,11 @@ export default function App() {
     });
   }, [selectedSlug, loadDetail]);
 
-  const envBadgeColor =
-    config?.environment === 'production'
-      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/40'
-      : config?.environment === 'staging'
-        ? 'bg-amber-500/15 text-amber-300 border-amber-500/40'
-        : 'bg-sky-500/15 text-sky-300 border-sky-500/40';
-
   const navItems: { id: Tab; label: string; icon: typeof Swords }[] = [
     { id: 'bracket', label: 'Bracket en Vivo', icon: Swords },
     { id: 'standings', label: 'Tabla y Stats', icon: Trophy },
     { id: 'register', label: 'Inscribir Equipo', icon: UserPlus },
     { id: 'referee', label: 'Panel Árbitro', icon: ShieldCheck },
-    { id: 'telemetry', label: 'Edge & Diagnóstico', icon: Activity },
   ];
 
   return (
@@ -155,32 +134,21 @@ export default function App() {
               TE
             </motion.div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-white">Torneos Edge</h1>
-                <span className="hidden items-center gap-1 rounded-full border border-slate-700/80 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-300 sm:inline-flex">
-                  <Globe className="h-3 w-3 text-sky-400" />
-                  EDGE · {health?.colo ?? 'LOCAL'}
-                </span>
-              </div>
-              <p className="text-xs text-slate-400">
-                Workers · D1 · R2 Inmutable · Turnstile · Workers AI
-              </p>
+              <h1 className="text-lg font-bold tracking-tight text-white">Torneos Edge</h1>
+              <p className="text-xs text-slate-400">Plataforma de torneos y llaves en vivo</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {latencyMs !== null && (
-              <span className="hidden items-center gap-1 rounded-full border border-slate-800 bg-slate-900/90 px-2.5 py-1 font-mono text-[11px] text-emerald-300 md:inline-flex">
-                <Zap className="h-3 w-3" />
-                {latencyMs} ms
-              </span>
-            )}
-
-            {config && (
+            {config && config.environment !== 'production' && (
               <span
-                className={`rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${envBadgeColor}`}
+                className={`rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
+                  config.environment === 'staging'
+                    ? 'border-amber-500/40 bg-amber-500/15 text-amber-300'
+                    : 'border-sky-500/40 bg-sky-500/15 text-sky-300'
+                }`}
               >
-                {config.environment}
+                {config.environment === 'staging' ? 'PRUEBAS' : 'DEV'}
               </span>
             )}
 
@@ -240,7 +208,7 @@ export default function App() {
         {loading ? (
           <div className="glass-panel rounded-3xl border border-slate-800/80 p-12 text-center">
             <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
-            <p className="mt-3 text-sm text-slate-400">Conectando con Cloudflare Edge...</p>
+            <p className="mt-3 text-sm text-slate-400">Cargando torneos...</p>
           </div>
         ) : (
           <AnimatePresence mode="wait">
@@ -256,7 +224,6 @@ export default function App() {
                   detail={detail}
                   refereePin={pin}
                   pinVerified={pinVerified}
-                  latencyMs={latencyMs}
                   onRefresh={() => loadDetail(selectedSlug)}
                   onGoRegister={() => setTab('register')}
                   onGoReferee={() => setTab('referee')}
@@ -292,15 +259,6 @@ export default function App() {
                   }}
                   onRefresh={() => loadDetail(selectedSlug)}
                   onNotify={pushToast}
-                />
-              )}
-
-              {tab === 'telemetry' && (
-                <TelemetryPanel
-                  config={config}
-                  health={health}
-                  detail={detail}
-                  latencyMs={latencyMs}
                 />
               )}
             </motion.div>

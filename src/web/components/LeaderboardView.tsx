@@ -53,7 +53,7 @@ export default function LeaderboardView({ detail }: LeaderboardViewProps) {
             <div>
               <h2 className="text-xl font-bold text-white">Tabla General y Rendimiento</h2>
               <p className="text-xs text-slate-400">
-                Calculada en vivo desde las llaves registradas en D1
+                Estadísticas actualizadas en tiempo real
               </p>
             </div>
           </div>

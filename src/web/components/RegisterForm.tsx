@@ -135,7 +135,7 @@ export default function RegisterForm({
     setFeedback(null);
 
     if (!token) {
-      setFeedback({ type: 'err', text: 'Completa primero la verificación antibots Turnstile.' });
+      setFeedback({ type: 'err', text: 'Completa primero la verificación de seguridad.' });
       return;
     }
 
@@ -155,7 +155,7 @@ export default function RegisterForm({
           body: form,
         },
       );
-      const data = (await res.json()) as { error?: string; moderationSource?: string };
+      const data = (await res.json()) as { error?: string };
 
       if (!res.ok) {
         const errText = data.error || 'No se pudo completar la inscripción.';
@@ -165,9 +165,9 @@ export default function RegisterForm({
         onNotify({
           type: 'success',
           title: '¡Equipo inscrito!',
-          description: `Aprobado por moderación (${data.moderationSource ?? 'IA'}) y guardado en D1/R2.`,
+          description: 'Tu equipo ya aparece en la lista oficial del torneo.',
         });
-        setFeedback({ type: 'ok', text: '¡Equipo inscrito y aprobado por moderación IA!' });
+        setFeedback({ type: 'ok', text: '¡Equipo inscrito correctamente!' });
         setName('');
         setLogoFile(null);
         await onRegistered();
@@ -192,15 +192,13 @@ export default function RegisterForm({
       >
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-orange-400">
           <Shield className="h-4 w-4" />
-          Inscripción Protegida en el Edge
+          Inscripción Oficial
         </div>
         <h2 className="mt-1.5 text-2xl font-bold text-white">
           Inscribirse en {tournament.name}
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-slate-400">
-          Protegido con <strong>Cloudflare Turnstile</strong> (control de bots),{' '}
-          <strong>Workers AI</strong> (moderación automática de nombres) y <strong>R2</strong>{' '}
-          (logos versionados con caché inmutable).
+          Registra el nombre de tu equipo y sube tu escudo para aparecer en las llaves del torneo.
         </p>
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-5">
@@ -262,7 +260,7 @@ export default function RegisterForm({
                   Arrastra tu logo aquí o haz clic para elegir
                 </p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Se almacenará en R2 con URL versionada inmutable
+                  PNG, JPG o WebP · Máximo 2 MB
                 </p>
               </div>
             ) : (
@@ -278,7 +276,7 @@ export default function RegisterForm({
                   <div>
                     <p className="text-sm font-medium text-white">{logoFile.name}</p>
                     <p className="font-mono text-xs text-slate-400">
-                      {(logoFile.size / 1024).toFixed(1)} KB · Listo para R2
+                      {(logoFile.size / 1024).toFixed(1)} KB · Listo para subir
                     </p>
                   </div>
                 </div>
@@ -296,7 +294,7 @@ export default function RegisterForm({
           <div className="rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
             <div className="mb-2 flex items-center gap-2 text-xs font-medium text-slate-400">
               <Bot className="h-3.5 w-3.5 text-sky-400" />
-              Control antibots Cloudflare Turnstile
+              Verificación de seguridad
             </div>
             <div ref={widgetContainerRef} className="min-h-[65px]" />
           </div>
@@ -319,7 +317,7 @@ export default function RegisterForm({
             disabled={submitting}
             className="w-full rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-orange-500/20 transition hover:brightness-110 disabled:opacity-50"
           >
-            {submitting ? 'Validando Turnstile, IA y R2...' : 'Registrar Equipo Oficialmente'}
+            {submitting ? 'Registrando equipo...' : 'Registrar Equipo'}
           </button>
         </form>
       </motion.div>
@@ -344,7 +342,7 @@ export default function RegisterForm({
             <div className="flex items-center justify-between border-b border-slate-800/80 pb-2 text-[11px] text-slate-500">
               <span>Ronda 1 · Vista previa</span>
               <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                APPROVED
+                INSCRITO
               </span>
             </div>
             <div className="mt-3 flex items-center justify-between gap-3">
@@ -373,13 +371,13 @@ export default function RegisterForm({
         <div className="glass-panel rounded-3xl border border-slate-800/80 p-6 space-y-3 text-xs text-slate-300">
           <div className="flex items-center gap-2 font-bold text-white">
             <Sparkles className="h-4 w-4 text-amber-400" />
-            Flujo de Validación en 4 Pasos
+            ¿Cómo funciona la inscripción?
           </div>
           <ol className="space-y-2 text-slate-400 list-decimal list-inside">
-            <li>Turnstile verifica en el servidor que no eres un bot.</li>
-            <li>Llama 3.1 8B (Workers AI) modera el nombre al instante.</li>
-            <li>Si adjuntas logo, se sube a R2 con clave UUID inmutable.</li>
-            <li>El registro se inserta en D1 y aparece en el bracket en vivo.</li>
+            <li>Elige un nombre válido para tu equipo o jugador.</li>
+            <li>Opcionalmente sube el escudo en PNG, JPG o WebP.</li>
+            <li>Completa la verificación de seguridad.</li>
+            <li>Tu equipo entra directo al listado oficial del torneo.</li>
           </ol>
         </div>
       </motion.aside>
