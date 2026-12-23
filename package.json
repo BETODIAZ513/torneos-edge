@@ -21,7 +21,7 @@
   "dependencies": {
     "canvas-confetti": "^1.9.4",
     "framer-motion": "^15.0.2",
-    "hono": "^4.7.10",
+    "hono": "^4.13.26",
     "lucide-react": "^1.89.0",
     "qrcode": "^1.5.4",
     "react": "^19.1.0",
